@@ -1,0 +1,49 @@
+{
+  "name": "acme-enterprise-lab-hardened",
+  "description": "Same environment after removing the three min-cut choke points and closing the stale vendor SMB rule",
+  "zones": {
+    "internet": 0,
+    "vendor": 1,
+    "dmz": 2,
+    "corp": 3,
+    "devops": 4,
+    "app": 5,
+    "mgmt": 6,
+    "identity": 7,
+    "data": 8,
+    "backup": 9
+  },
+  "nodes": [
+    {"id": "vendor-vpn",      "label": "Vendor VPN Gateway",       "zone": "vendor",   "entry": true},
+    {"id": "dmz-web",         "label": "DMZ Customer Web App",     "zone": "dmz",      "entry": true},
+    {"id": "helpdesk-ws",     "label": "Help Desk Workstation",    "zone": "corp",     "entry": true},
+    {"id": "mail-gw",         "label": "Mail Gateway",             "zone": "dmz"},
+    {"id": "legacy-jump",     "label": "Legacy Jump Host",         "zone": "mgmt"},
+    {"id": "ci-runner",       "label": "CI/CD Runner",             "zone": "devops"},
+    {"id": "app-srv-01",      "label": "Application Server 01",    "zone": "app"},
+    {"id": "internal-api",    "label": "Internal API Gateway",     "zone": "app"},
+    {"id": "file-srv",        "label": "Corporate File Server",    "zone": "corp"},
+    {"id": "payment-api",     "label": "Payment API",              "zone": "app",      "critical": true},
+    {"id": "core-pg-db",      "label": "Core PostgreSQL Database", "zone": "data",     "crown_jewel": true},
+    {"id": "dc01",            "label": "Domain Controller DC01",   "zone": "identity", "crown_jewel": true},
+    {"id": "backup-vault",    "label": "Backup Vault",             "zone": "backup",   "crown_jewel": true},
+    {"id": "backup-agent",    "label": "Backup Agent Host",        "zone": "mgmt"}
+  ],
+  "edges": [
+    {"id": "FW-101", "from": "vendor-vpn",    "to": "legacy-jump",  "type": "FIREWALL_ACL",        "weight": 2.0, "mitre": "T1133",     "stale": true},
+    {"id": "FW-110", "from": "dmz-web",       "to": "app-srv-01",   "type": "FIREWALL_ACL",        "weight": 2.5, "mitre": "T1190"},
+    {"id": "FW-112", "from": "mail-gw",       "to": "file-srv",     "type": "FIREWALL_ACL",        "weight": 4.0, "mitre": "T1566.001"},
+    {"id": "CR-201", "from": "helpdesk-ws",   "to": "legacy-jump",  "type": "CREDENTIAL_REUSE",    "weight": 1.5, "mitre": "T1078.002", "stale": true},
+    {"id": "FW-120", "from": "helpdesk-ws",   "to": "file-srv",     "type": "FIREWALL_ACL",        "weight": 2.0, "mitre": "T1021.002"},
+    {"id": "SK-210", "from": "helpdesk-ws",   "to": "mail-gw",      "type": "SSH_KEY",             "weight": 3.0, "mitre": "T1021.004"},
+    {"id": "FW-302", "from": "legacy-jump",   "to": "app-srv-01",   "type": "FIREWALL_ACL",        "weight": 2.5, "mitre": "T1021"},
+    {"id": "FW-303", "from": "legacy-jump",   "to": "backup-agent", "type": "FIREWALL_ACL",        "weight": 3.0, "mitre": "T1021"},
+    {"id": "CR-310", "from": "ci-runner",     "to": "dc01",         "type": "CREDENTIAL_REUSE",    "weight": 2.5, "mitre": "T1552.001", "stale": true},
+    {"id": "SK-311", "from": "ci-runner",     "to": "internal-api", "type": "SSH_KEY",             "weight": 2.0, "mitre": "T1021.004"},
+    {"id": "DB-330", "from": "internal-api",  "to": "payment-api",  "type": "DB_ROLE",             "weight": 2.0, "mitre": "T1210"},
+    {"id": "DB-331", "from": "internal-api",  "to": "core-pg-db",   "type": "DB_ROLE",             "weight": 2.0, "mitre": "T1078"},
+    {"id": "DB-350", "from": "payment-api",   "to": "core-pg-db",   "type": "DB_ROLE",             "weight": 1.5, "mitre": "T1078"},
+    {"id": "KD-360", "from": "dc01",          "to": "core-pg-db",   "type": "KERBEROS_DELEGATION", "weight": 2.0, "mitre": "T1550.003"},
+    {"id": "CR-370", "from": "file-srv",      "to": "backup-agent", "type": "CREDENTIAL_REUSE",    "weight": 2.5, "mitre": "T1078.002", "stale": true}
+  ]
+}
